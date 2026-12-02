@@ -1,4 +1,4 @@
-# COMP3123 Assignment 2 — Employee Management
+# COMP3123 Assignment 2 - Employee Management
 
 **Student:** Beatriz Ferreira  
 **Student ID:** 101176410
