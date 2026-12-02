@@ -90,6 +90,15 @@ docker compose up -d
 
 Named volumes preserve database records and uploaded pictures. Do not use `docker compose down -v` unless you want to delete this data.
 
+## Sample Test Credentials
+
+Email: dockertest@example.com | 
+Password: Password123
+
+These credentials were used for local Docker testing.
+A fresh Docker database starts empty. Register this account through
+Sign up before logging in, or create another test account.
+
 ## Run without Docker
 
 Requires Node.js 24 and a MongoDB connection.
