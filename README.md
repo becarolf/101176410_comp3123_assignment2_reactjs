@@ -22,6 +22,23 @@ A full-stack application for managing employees. Built with React, Express, and 
 - Security and logging: Helmet, CORS, rate limiting, and Winston.
 - Docker: MongoDB, mongo-express, backend, and frontend.
 
+## Architecture and Structure
+
+The React frontend sends HTTP requests to the Express backend using Axios. The backend validates requests, checks JWT authentication and employee ownership, and accesses MongoDB through Mongoose.
+
+- `frontend/`: React pages, components, styles, and API configuration.
+- `backend/`: Express routes, controllers, models, middleware, and validators.
+- `docker-compose.yml`: runs the four Docker services.
+
+## Clone the Repository
+
+```bash
+git clone https://github.com/becarolf/101176410_comp3123_assignment2_reactjs.git
+cd 101176410_comp3123_assignment2_reactjs
+```
+
+Then follow the Docker or local setup instructions below.
+
 ## Run with Docker
 
 Install and open Docker Desktop.
