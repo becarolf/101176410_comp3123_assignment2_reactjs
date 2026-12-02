@@ -44,6 +44,12 @@ const employeeSchema = new mongoose.Schema(
       trim: true,
     },
 
+    // path or URL of the employee's profile picture
+    profile_picture: {
+      type: String,
+      default: "",
+    },
+
     // reference to the user who created the employee
     user: {
       type: mongoose.Schema.Types.ObjectId,
