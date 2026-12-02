@@ -1,10 +1,13 @@
 const Employee = require("../models/Employee");
 const mongoose = require("mongoose");
+const { savePicture, deletePicture } = require("../utils/pictureStorage");
+const logger = require("../utils/logger");
 
-// create a new employee
+// create an employee with an optional profile picture
 const createEmployee = async (req, res, next) => {
+  let picturePath = "";
+
   try {
-    // get employee info from the request body
     const {
       first_name,
       last_name,
@@ -15,7 +18,9 @@ const createEmployee = async (req, res, next) => {
       department,
     } = req.body;
 
-    // create employee using the authenticated user's ID
+    // validate and save the uploaded picture if provided by user
+    picturePath = await savePicture(req.file);
+
     const employee = await Employee.create({
       first_name,
       last_name,
@@ -24,19 +29,27 @@ const createEmployee = async (req, res, next) => {
       salary,
       date_of_joining,
       department,
+      profile_picture: picturePath,
       user: req.userId,
     });
 
-    res.status(201).json({
+    return res.status(201).json({
       message: "Employee created successfully",
       employee,
     });
   } catch (error) {
+    // remove the picture if creating the employee failed
+    try {
+      await deletePicture(picturePath);
+    } catch (cleanupError) {
+      logger.error("Failed to clean up employee picture", {
+        errorType: cleanupError.name,
+      });
+    }
+
     next(error);
   }
 };
-
-
 
  // get all employees created by the logged-in user
 const getAllEmployees = async (req, res, next) => {
@@ -94,19 +107,32 @@ const getEmployeeById = async (req, res, next) => {
 };
 
 
- // UPDATE an employee by ID (PUT)
+// update an employee with an optional replacement picture
 const updateEmployee = async (req, res, next) => {
+  let newPicturePath = "";
+  let updateCompleted = false;
+
   try {
     const { eid } = req.params;
 
-    // check if the employee ID is valid
     if (!mongoose.isObjectIdOrHexString(eid)) {
       return res.status(400).json({
         message: "Invalid employee ID",
       });
     }
 
-    // get employee information from the request body
+    // check ownership before saving any uploaded picture
+    const existingEmployee = await Employee.findOne({
+      _id: eid,
+      user: req.userId,
+    });
+
+    if (!existingEmployee) {
+      return res.status(404).json({
+        message: "Employee not found",
+      });
+    }
+
     const {
       first_name,
       last_name,
@@ -117,48 +143,73 @@ const updateEmployee = async (req, res, next) => {
       department,
     } = req.body;
 
-    // update only an employee belonging to the logged-in user
+    const updates = {
+      first_name,
+      last_name,
+      email,
+      position,
+      salary,
+      date_of_joining,
+      department,
+    };
+
+    // leave the current picture unchanged unless a new file is sent
+    if (req.file) {
+      newPicturePath = await savePicture(req.file);
+      updates.profile_picture = newPicturePath;
+    }
+
     const employee = await Employee.findOneAndUpdate(
-      {
-        _id: eid,
-        user: req.userId,
-      },
-      {
-        $set: {
-          first_name,
-          last_name,
-          email,
-          position,
-          salary,
-          date_of_joining,
-          department,
-        },
-      },
-      {
-        new: true,
-        runValidators: true,
-      }
+      { _id: eid, user: req.userId },
+      { $set: updates },
+      { new: true, runValidators: true }
     );
 
-    // check if the employee exists or belongs to the user
+    // the employee might have been deleted during the update
     if (!employee) {
+      await deletePicture(newPicturePath);
+      newPicturePath = "";
+
       return res.status(404).json({
         message: "Employee not found",
       });
     }
 
-    // return the updated employee
-    res.status(200).json({
+    updateCompleted = true;
+
+    // remove the old picture only after the database update succeeds
+    if (newPicturePath) {
+      try {
+        await deletePicture(existingEmployee.profile_picture);
+      } catch (cleanupError) {
+        logger.error("Failed to remove old employee picture", {
+          errorType: cleanupError.name,
+        });
+      }
+    }
+
+    return res.status(200).json({
       message: "Employee updated successfully",
       employee,
     });
   } catch (error) {
+    // remove the new picture if the database update failed
+    if (!updateCompleted) {
+      try {
+        await deletePicture(newPicturePath);
+      } catch (cleanupError) {
+        logger.error("Failed to clean up employee picture", {
+          errorType: cleanupError.name,
+        });
+      }
+    }
+
     next(error);
   }
 };
 
 
- // delete an employee by ID
+// delete an employee by ID
 const deleteEmployee = async (req, res, next) => {
   try {
     // get employee ID from the query parameter
@@ -181,6 +232,15 @@ const deleteEmployee = async (req, res, next) => {
     if (!employee) {
       return res.status(404).json({
         message: "Employee not found",
+      });
+    }
+
+    // remove the stored picture after deleting the employee
+    try {
+      await deletePicture(employee.profile_picture);
+    } catch (cleanupError) {
+      logger.error("Failed to remove deleted employee picture", {
+        errorType: cleanupError.name,
       });
     }
 

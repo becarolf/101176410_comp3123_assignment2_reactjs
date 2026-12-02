@@ -19,3 +19,7 @@ build/
 
 # macOS files
 .DS_Store
+
+# uploaded employee pictures
+/backend/uploads/*
+!/backend/uploads/.gitkeep

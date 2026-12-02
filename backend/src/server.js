@@ -7,12 +7,24 @@ const userRoutes = require("./routes/userRoutes");
 const errorMiddleware = require("./middleware/errorMiddleware");
 const employeeRoutes = require("./routes/employeeRoutes");
 const requestLogger = require("./middleware/requestLogger");
+const path = require("node:path");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 // the middleware
 app.use(helmet());
+
+// serve uploaded pictures and allow the frontend to display them
+app.use(
+  "/uploads",
+  helmet.crossOriginResourcePolicy({ policy: "cross-origin" }),
+  express.static(path.join(__dirname, "../uploads"), {
+    dotfiles: "deny",
+    index: false,
+  })
+);
+
 app.use(requestLogger);
 app.use(express.json());
 
