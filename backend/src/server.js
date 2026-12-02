@@ -8,12 +8,22 @@ const errorMiddleware = require("./middleware/errorMiddleware");
 const employeeRoutes = require("./routes/employeeRoutes");
 const requestLogger = require("./middleware/requestLogger");
 const path = require("node:path");
+const cors = require("cors");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 // the middleware
 app.use(helmet());
+
+// allow browser requests from the configured frontend origin
+app.use(
+  cors({
+    origin: process.env.CORS_ORIGIN,
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
 
 // serve uploaded pictures and allow the frontend to display them
 app.use(
